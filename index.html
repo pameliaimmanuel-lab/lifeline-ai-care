@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>LifeLine AI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { font-family: Arial; text-align: center; background: #eef2f7; }
+
+input, select, button {
+    padding: 10px; margin: 8px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    margin: 10px auto;
+    width: 300px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px gray;
+}
+
+#chatbox {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    width: 250px;
+    background: white;
+    border: 1px solid #ccc;
+    padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+    <h1>🔐 LifeLine AI Login</h1>
+    <input id="username" placeholder="Enter Name"><br>
+    <select id="role">
+        <option value="doctor">Doctor</option>
+        <option value="patient">Patient</option>
+    </select><br>
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+    <h1>❤️ LifeLine AI Dashboard</h1>
+
+    <!-- Doctor Panel -->
+    <div id="doctorPanel" style="display:none;">
+        <h2>🧑‍⚕️ Doctor Panel</h2>
+        <input id="pname" placeholder="Patient Name">
+        <button onclick="addPatient()">Add Patient</button>
+    </div>
+
+    <!-- Patient Panel -->
+    <div id="patientPanel" style="display:none;">
+        <h2>👤 Patient View</h2>
+        <p>You can update your medication status</p>
+    </div>
+
+    <div id="patients"></div>
+    <canvas id="chart"></canvas>
+</div>
+
+<!-- CHATBOT -->
+<div id="chatbox">
+    <b>🤖 AI Assistant</b><br>
+    <input id="chatInput" placeholder="Ask something">
+    <button onclick="chat()">Send</button>
+    <p id="chatOutput"></p>
+</div>
+
+<script>
+let role = "";
+let patients = [];
+
+// LOGIN
+function login() {
+    role = document.getElementById("role").value;
+
+    document.getElementById("login").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+    if (role === "doctor") {
+        document.getElementById("doctorPanel").style.display = "block";
+    } else {
+        document.getElementById("patientPanel").style.display = "block";
+    }
+}
+
+// ADD PATIENT
+function addPatient() {
+    let name = document.getElementById("pname").value;
+
+    if (!name) return alert("Enter name");
+
+    patients.push({
+        id: Date.now(),
+        name: name,
+        score: 100,
+        missed: 0
+    });
+
+    updateChart();
+    display();
+}
+
+// RISK LOGIC
+function getRisk(p) {
+    if (p.missed >= 3) return "HIGH";
+    if (p.missed >= 2) return "MEDIUM";
+    return "LOW";
+}
+
+// UPDATE STATUS
+function update(id, status) {
+    let p = patients.find(x => x.id === id);
+
+    if (status === "missed") {
+        p.missed++;
+        p.score -= 10;
+
+        speak("Please take your medicine");
+
+    }
+
+    let risk = getRisk(p);
+
+    if (risk === "MEDIUM") alert("⚠️ Reminder!");
+    if (risk === "HIGH") alert("🚨 Doctor Alert!");
+
+    updateChart();
+    display();
+}
+
+// DISPLAY
+function display() {
+    let html = "";
+
+    patients.forEach(p => {
+        html += `
+        <div class="card">
+            <h3>${p.name}</h3>
+            <p>Score: ${p.score}</p>
+            <p>Risk: ${getRisk(p)}</p>
+
+            <button onclick="update(${p.id}, 'taken')">Taken</button>
+            <button onclick="update(${p.id}, 'missed')">Missed</button>
+        </div>
+        `;
+    });
+
+    document.getElementById("patients").innerHTML = html;
+}
+
+// CHART
+let chart = new Chart(document.getElementById("chart"), {
+    type: "bar",
+    data: { labels: [], datasets: [{ label: "Score", data: [] }] }
+});
+
+function updateChart() {
+    chart.data.labels = patients.map(p => p.name);
+    chart.data.datasets[0].data = patients.map(p => p.score);
+    chart.update();
+}
+
+// VOICE ALERT
+function speak(text) {
+    let speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-US";
+    window.speechSynthesis.speak(speech);
+}
+
+// CHATBOT
+function chat() {
+    let input = document.getElementById("chatInput").value;
+    let output = "I can help with medication reminders.";
+
+    if (input.includes("missed")) {
+        output = "Please take your medicine on time!";
+    }
+
+    if (input.includes("risk")) {
+        output = "High risk patients need immediate attention.";
+    }
+
+    document.getElementById("chatOutput").innerText = output;
+}
+</script>
+
+</body>
+</html>
